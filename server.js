@@ -104,7 +104,7 @@ function render(){
    const color=p<10?'#ef4444':p<30?'#eab308':'#22c55e';
    return '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><b><span style="color:'+dot+'">●</span> '+x.name+'</b>'+status+'</div>'
    +((x.tags||[]).length?'<p>'+x.tags.map(tag=>'<span class="tag" style="background:#2563eb">'+tag+'</span>').join(' ')+'</p>':'')
-   +(folded?'':'<p>到期：'+x.expiry+'<br>'+(d<0?'已过期 '+(-d)+' 天':'还剩 '+d+' 天')+'</p><div class="bar"><i style="width:'+p+'%;background:'+color+'"></i></div><p><small>'+(x.price||'')+' '+(x.registrar||'')+' 提前'+(x.remindDays??30)+'天提醒<br>'+(x.note||'')+'</small></p>'+(x.renewUrl?'<p><a href="'+x.renewUrl+'" target="_blank">去续费</a></p>':'')+'<button class="gray" onclick="openForm(\''+x.id+'\')">编辑</button><button class="gray" onclick="delItem(\''+x.id+'\')">删除</button>')
+   +(folded?'':'<p>到期：'+x.expiry+'<br>'+(d<0?'已过期 '+(-d)+' 天':'还剩 '+d+' 天')+'</p><div class="bar"><i style="width:'+p+'%;background:'+color+'"></i></div><p><small>'+(x.price||'')+' '+(x.registrar||'')+' 提前'+(x.remindDays??30)+'天提醒<br>'+(x.note||'')+'</small></p>'+(x.renewUrl?'<p><a href="'+x.renewUrl+'" target="_blank">去续费</a></p>':'')+'<button class="gray" onclick="openForm(this.dataset.id)" data-id="'+x.id+'">编辑</button><button class="gray" onclick="delItem(this.dataset.id)" data-id="'+x.id+'">删除</button>')
    +'</div>';
   }).join('')+'</div>';
  }).join('');
