@@ -27,10 +27,10 @@ async function checkRemind(){
 setInterval(checkRemind,6*60*60*1000);
 const page=`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>到期监控</title>
 <style>
-body{font-family:system-ui,sans-serif;background:linear-gradient(135deg,#0f172a,#1e293b);color:#e5e7eb;margin:0;padding:24px}
+body{font-family:system-ui,sans-serif;background:linear-gradient(rgba(15,23,42,.35),rgba(15,23,42,.55)),url('https://picsum.photos/seed/animestreet/1920/1080') center/cover fixed;color:#e5e7eb;margin:0;padding:24px}
 .wrap{max-width:1100px;margin:auto}h1{margin:0 0 6px}.sub{color:#94a3b8}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0}
-.stat,.card{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:16px}
+.stat,.card{background:rgba(15,23,42,.55);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:16px;box-shadow:0 8px 32px rgba(0,0,0,.35)}
 .stat b{font-size:28px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
 .bar{height:10px;background:#334155;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%}
 input,select,textarea{width:100%;padding:11px;margin:6px 0;box-sizing:border-box;border-radius:9px;border:1px solid #475569;background:#0f172a;color:#fff}
@@ -41,12 +41,12 @@ dialog{border:0;border-radius:16px;background:#1e293b;color:#fff;width:min(560px
 </style></head><body><div class="wrap">
 <div id="loginBox" class="card" style="max-width:420px;margin:12vh auto"><h1 id="siteTitle">到期监控</h1><p class="sub">请输入登录密码</p><input id="pwd" type="password" placeholder="登录密码"><button onclick="login()">登录</button><p id="loginMsg"></p></div>
 <div id="app" style="display:none">
-<h1 id="siteTitle2"></h1><div class="sub">空白开始，自己添加。数据存在服务器上。</div>
+<div class="card" style="display:flex;justify-content:space-between;align-items:center"><h1 id="siteTitle2" style="margin:0"></h1><div><button class="gray" onclick="openSettings()">系统设置</button><button style="background:#dc2626;color:#fff" onclick="logout()">退出</button></div></div>
 <div class="stats" id="stats"></div>
 <div class="card">
 <input id="search" placeholder="搜索名称、标签、注册商" oninput="render()">
 <select id="filter" onchange="render()"></select>
-<button onclick="openForm()">添加</button><button class="gray" onclick="openSettings()">设置</button><button class="gray" onclick="exportData()">导出备份</button>
+<button class="gray" onclick="toggleFold(true)">折叠</button><button class="gray" onclick="toggleFold(false)">展开</button><button onclick="openSettings()">分类管理</button><button onclick="openForm()">+ 添加</button><button style="background:#2563eb;color:#fff" onclick="toggleSort()">排序</button><button class="gray" onclick="exportData()">导出备份</button>
 <label style="display:inline-block;padding:10px 18px;background:#334155;border-radius:9px;cursor:pointer">导入备份<input type="file" accept=".json" style="display:none" onchange="importData(event)"></label>
 <button class="gray" onclick="logout()">退出登录</button>
 </div>
@@ -80,6 +80,9 @@ async function login(){try{await api('/api/login',{method:'POST',headers:{'Conte
 async function logout(){await api('/api/logout',{method:'POST'});location.reload();}
 function daysLeft(x){const t=new Date();t.setHours(0,0,0,0);return Math.round((new Date(x.expiry+'T00:00:00')-t)/86400000);}
 function progress(x){if(!x.start)return daysLeft(x)>30?100:daysLeft(x)>0?30:0;const total=new Date(x.expiry)-new Date(x.start);const left=new Date(x.expiry)-new Date();return Math.max(0,Math.min(100,total>0?left/total*100:0));}
+let folded=false,sortAsc=true;
+function toggleFold(v){folded=v;render();}
+function toggleSort(){sortAsc=!sortAsc;render();}
 function render(){
  filter.innerHTML='<option value="">全部类型</option>'+state.categories.map(c=>'<option>'+c+'</option>').join('');
  f_category.innerHTML=state.categories.map(c=>'<option>'+c+'</option>').join('');
@@ -87,19 +90,24 @@ function render(){
  stats.innerHTML=[['全部',total],['正常',ok],['即将过期',soon],['已过期',expired]].map(x=>'<div class="stat"><small>'+x[0]+'</small><br><b>'+x[1]+'</b></div>').join('')
   +state.categories.map(c=>'<div class="stat"><small>'+c+'</small><br><b>'+state.items.filter(x=>x.category===c).length+'</b></div>').join('');
  const q=search.value.trim(),f=filter.value;
- const rows=state.items.filter(x=>(!f||x.category===f)&&(!q||JSON.stringify(x).includes(q))).sort((a,b)=>a.expiry.localeCompare(b.expiry));
- list.innerHTML=rows.length?rows.map(x=>{
-  const d=daysLeft(x),p=progress(x);
-  const status=d<1?'<span class="bad">已过期</span>':d<=20?'<span class="warn">即将过期</span>':'<span class="ok">正常</span>';
-  const color=p<10?'#ef4444':p<30?'#eab308':'#22c55e';
-  return '<div class="card"><div style="display:flex;justify-content:space-between"><b>'+x.name+'</b>'+status+'</div>'
-  +'<p><span class="tag">'+x.category+'</span> '+(x.tags||[]).map(t=>'<span class="tag">'+t+'</span>').join(' ')+'</p>'
-  +'<p>到期：'+x.expiry+'<br>'+(d<0?'已过期 '+(-d)+' 天':'还剩 '+d+' 天')+'</p>'
-  +'<div class="bar"><i style="width:'+p+'%;background:'+color+'"></i></div>'
-  +'<p><small>'+(x.price||'')+' '+(x.registrar||'')+' 提前'+(x.remindDays??30)+'天提醒<br>'+(x.note||'')+'</small></p>'
-  +(x.renewUrl?'<p><a href="'+x.renewUrl+'" target="_blank">去续费</a></p>':'')
-  +'<button class="gray" onclick="openForm(\\''+x.id+'\\')">编辑</button><button class="gray" onclick="delItem(\\''+x.id+'\\')">删除</button></div>';
- }).join(''):'<div class="card">还没有，自己添加。</div>';
+ const rows=state.items.filter(x=>(!f||x.category===f)&&(!q||JSON.stringify(x).includes(q))).sort((a,b)=>sortAsc?a.expiry.localeCompare(b.expiry):b.expiry.localeCompare(a.expiry));
+ if(!rows.length){list.innerHTML='<div class="card">还没有，自己添加。</div>';return;}
+ list.style.display='block';
+ list.innerHTML=state.categories.map(cat=>{
+  const group=rows.filter(x=>x.category===cat);
+  if(!group.length)return '';
+  return '<h2 style="text-shadow:0 2px 8px #000">'+cat+' <span class="tag">'+group.length+'</span></h2><div class="grid">'
+  +group.map(x=>{
+   const d=daysLeft(x),p=progress(x);
+   const status=d<1?'<span class="tag" style="background:#dc2626">已过期</span>':d<=20?'<span class="tag" style="background:#eab308;color:#111">即将到期</span>':'<span class="tag" style="background:#16a34a">正常</span>';
+   const dot=d<1?'#ef4444':d<=20?'#eab308':'#22c55e';
+   const color=p<10?'#ef4444':p<30?'#eab308':'#22c55e';
+   return '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><b><span style="color:'+dot+'">●</span> '+x.name+'</b>'+status+'</div>'
+   +((x.tags||[]).length?'<p>'+x.tags.map(tag=>'<span class="tag" style="background:#2563eb">'+tag+'</span>').join(' ')+'</p>':'')
+   +(folded?'':'<p>到期：'+x.expiry+'<br>'+(d<0?'已过期 '+(-d)+' 天':'还剩 '+d+' 天')+'</p><div class="bar"><i style="width:'+p+'%;background:'+color+'"></i></div><p><small>'+(x.price||'')+' '+(x.registrar||'')+' 提前'+(x.remindDays??30)+'天提醒<br>'+(x.note||'')+'</small></p>'+(x.renewUrl?'<p><a href="'+x.renewUrl+'" target="_blank">去续费</a></p>':'')+'<button class="gray" onclick="openForm(\''+x.id+'\')">编辑</button><button class="gray" onclick="delItem(\''+x.id+'\')">删除</button>')
+   +'</div>';
+  }).join('')+'</div>';
+ }).join('');
 }
 function openForm(id){
  editId=id||null;formTitle.textContent=id?'编辑':'添加';
