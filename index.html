@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>到期提醒</title>
+<style>body{font-family:system-ui,sans-serif;background:#111;color:#eee;max-width:760px;margin:24px auto;padding:0 16px}h1{font-size:24px}.item{display:flex;justify-content:space-between;gap:12px;padding:12px 14px;margin:8px 0;background:#1d1d1d;border-radius:10px}.days{white-space:nowrap;font-weight:700}.red{color:#ff6b6b}.yellow{color:#ffd43b}.green{color:#69db7c}small{color:#aaa}</style></head>
+<body><h1>到期提醒</h1><div id="list"></div>
+<script>
+const data=[
+["2027-01-06","bbbt.indevs.in","能进 CF，续完日期待确认"],
+["2027-01-12","NamesLink .xyz 0.01美元券","还没用"],
+["2027-01-19","mster.indevs.in、mastr.indevs.in","能进 CF"],
+["2027-01-29","Telegram Premium","约到期"],
+["2027-05-11","oouuce.cyou、oouuce.bond","年抛"],
+["2027-05-12","99000.art、99000.bond、masterm.cyou、vicbb.xyz、vicb.art","订阅有效，可能自动续费"],
+["2027-05-12","masterm.bond","年抛"],
+["2027-05-30","pp.os.kg、kr.zh.kg、pp.tw.kg","约2027-03-01能续期"],
+["2027-12-02","mf.kz.ci","能进 CF"],
+["2027-12-09","vvicb.com","西北免费续"],
+["2027-12-09","oouuceo.cv、oouuccc.cv、vvicbba.cv",""],
+["2027-12-23","eoocn.com、eoeoc.com","西北免费续"],
+["2027-12-25","tcdabo.com","西北免费续"],
+["2027-12-30","NameOcean 免费机","之后转 5美元/月"]
+];
+const today=new Date();today.setHours(0,0,0,0);
+document.getElementById('list').innerHTML=data.map(function(x){
+ const days=Math.round((new Date(x[0]+'T00:00:00')-today)/86400000);
+ const cls=days<=30?'red':days<=90?'yellow':'green';
+ const label=days<0?('已过期 '+(-days)+' 天'):days===0?'今天到期':('还剩 '+days+' 天');
+ return '<div class="item"><div>'+x[1]+'<br><small>'+x[0]+' '+x[2]+'</small></div><div class="days '+cls+'">'+label+'</div></div>';
+}).join('');
+</script><h2>TG机器人提醒设置</h2>
+<p><small>填你自己的机器人 Token 和 Chat ID，只存在这个浏览器里，不要发给别人。提前30、7、3、1、0天提醒。</small></p>
+<input id="token" placeholder="Bot Token" style="width:100%;padding:10px;margin:6px 0">
+<input id="chat" placeholder="Chat ID" style="width:100%;padding:10px;margin:6px 0">
+<button onclick="saveCfg()" style="padding:10px 18px">保存</button>
+<button onclick="testTG()" style="padding:10px 18px">发一条测试</button>
+<p id="msg"></p>
+<script>
+token.value=localStorage.getItem('tgToken')||'';chat.value=localStorage.getItem('tgChat')||'';
+function saveCfg(){localStorage.setItem('tgToken',token.value.trim());localStorage.setItem('tgChat',chat.value.trim());msg.textContent='已保存';}
+async function testTG(){saveCfg();const r=await fetch('https://api.telegram.org/bot'+token.value.trim()+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:chat.value.trim(),text:'到期提醒测试成功'})});msg.textContent=r.ok?'测试已发送，去TG看':'发送失败，检查Token和Chat ID';}
+</script>
+</body></html>
