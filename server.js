@@ -1,7 +1,7 @@
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto'),https=require('https');
 const port=process.env.PORT||3000;
 const dataFile=path.join(__dirname,'data.json');
-let db={password:process.env.TOKEN||'admin123',siteName:process.env.SITE_NAME||'到期监控',tgToken:process.env.TG_TOKEN||'',tgChat:process.env.TG_ID||'',items:[],categories:['域名','服务器','会员','号码','证书','其他'],sent:{}};
+let db={password:process.env.ADMIN_PASSWORD||process.env.TOKEN||'admin123',siteName:process.env.SITE_NAME||'到期监控',tgToken:process.env.TG_BOT_TOKEN||process.env.TG_TOKEN||'',tgChat:process.env.TG_CHAT_ID||process.env.TG_ID||'',items:[],categories:['域名','服务器','会员','号码','证书','其他'],sent:{}};
 try{if(fs.existsSync(dataFile))db={...db,...JSON.parse(fs.readFileSync(dataFile,'utf8'))};}catch(e){}
 function save(){try{fs.writeFileSync(dataFile,JSON.stringify(db,null,2));}catch(e){}}
 const sessions=new Set();
